@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  newsletter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: newsletter-system
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./pdfs:/app/pdfs
+    environment:
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - DATABASE_PATH=${DATABASE_PATH:-/app/data/newsletter.db}
+      - PDF_OUTPUT_PATH=${PDF_OUTPUT_PATH:-/app/pdfs}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3

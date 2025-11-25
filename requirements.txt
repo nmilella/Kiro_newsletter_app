@@ -1,0 +1,23 @@
+# Web Framework
+streamlit>=1.28.0
+
+# PDF Generation
+reportlab>=4.0.0
+
+# HTTP Client
+requests>=2.31.0
+
+# Task Scheduling
+apscheduler>=3.10.0
+
+# Property-Based Testing
+hypothesis>=6.82.0
+
+# Encryption
+cryptography>=41.0.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# AWS SDK
+boto3>=1.28.0
