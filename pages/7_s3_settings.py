@@ -131,6 +131,10 @@ def main():
     with st.form("s3_config_form"):
         st.markdown("### AWS Credentials")
         
+        # Show info if config exists
+        if current_s3_config:
+            st.info("ℹ️ Configuration exists. Leave credential fields empty to keep existing values, or fill them to update.")
+        
         col1, col2 = st.columns(2)
         
         with col1:
@@ -138,8 +142,8 @@ def main():
                 "AWS Access Key ID",
                 value="",
                 type="password",
-                placeholder="AKIAIOSFODNN7EXAMPLE",
-                help="Your AWS Access Key ID"
+                placeholder="AKIAIOSFODNN7EXAMPLE" if not current_s3_config else "••••••••••••••••",
+                help="Your AWS Access Key ID (leave empty to keep existing)"
             )
             
             aws_region = st.selectbox(
@@ -164,8 +168,8 @@ def main():
                 "AWS Secret Access Key",
                 value="",
                 type="password",
-                placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-                help="Your AWS Secret Access Key"
+                placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" if not current_s3_config else "••••••••••••••••••••••••••••••••••••••••",
+                help="Your AWS Secret Access Key (leave empty to keep existing)"
             )
         
         st.markdown("### S3 Bucket Configuration")
@@ -199,45 +203,73 @@ def main():
     
     # Handle test connection
     if test_button:
-        if not aws_access_key_id or not aws_secret_access_key or not s3_bucket_name:
-            st.error("❌ Please fill in all required fields (AWS credentials and bucket name)")
+        # Check if this is a new configuration or update
+        if current_s3_config:
+            # Update mode: use existing credentials if fields are empty
+            test_access_key = aws_access_key_id if aws_access_key_id else current_s3_config.aws_access_key_id
+            test_secret_key = aws_secret_access_key if aws_secret_access_key else current_s3_config.aws_secret_access_key
+            test_bucket = s3_bucket_name if s3_bucket_name else current_s3_config.s3_bucket_name
         else:
-            with st.spinner("Testing S3 connection..."):
-                try:
-                    # Create temporary S3 config
-                    test_config = S3Config(
-                        aws_access_key_id=aws_access_key_id,
-                        aws_secret_access_key=aws_secret_access_key,
-                        aws_region=aws_region,
-                        s3_bucket_name=s3_bucket_name,
-                        s3_path_prefix=s3_path_prefix
-                    )
-                    
-                    # Test connection
-                    s3_service = S3UploadService(test_config)
-                    success, error_message = s3_service.test_connection()
-                    
-                    if success:
-                        st.success(f"✅ Successfully connected to S3 bucket: {s3_bucket_name}")
-                    else:
-                        st.error(f"❌ Connection failed: {error_message}")
+            # New configuration: all fields required
+            if not aws_access_key_id or not aws_secret_access_key or not s3_bucket_name:
+                st.error("❌ Please fill in all required fields (AWS credentials and bucket name)")
+                st.stop()
+            test_access_key = aws_access_key_id
+            test_secret_key = aws_secret_access_key
+            test_bucket = s3_bucket_name
+        
+        with st.spinner("Testing S3 connection..."):
+            try:
+                # Create temporary S3 config
+                test_config = S3Config(
+                    aws_access_key_id=test_access_key,
+                    aws_secret_access_key=test_secret_key,
+                    aws_region=aws_region,
+                    s3_bucket_name=test_bucket,
+                    s3_path_prefix=s3_path_prefix
+                )
                 
-                except ValueError as e:
-                    st.error(f"❌ Configuration error: {str(e)}")
-                except Exception as e:
-                    st.error(f"❌ Unexpected error: {str(e)}")
+                # Test connection
+                s3_service = S3UploadService(test_config)
+                success, error_message = s3_service.test_connection()
+                
+                if success:
+                    st.success(f"✅ Successfully connected to S3 bucket: {test_bucket}")
+                else:
+                    st.error(f"❌ Connection failed: {error_message}")
+            
+            except ValueError as e:
+                st.error(f"❌ Configuration error: {str(e)}")
+            except Exception as e:
+                st.error(f"❌ Unexpected error: {str(e)}")
     
     # Handle save configuration
     if save_button:
-        if not aws_access_key_id or not aws_secret_access_key or not s3_bucket_name:
-            st.error("❌ Please fill in all required fields (AWS credentials and bucket name)")
+        # Check if this is a new configuration or update
+        if current_s3_config:
+            # Update mode: use existing credentials if fields are empty
+            final_access_key = aws_access_key_id if aws_access_key_id else current_s3_config.aws_access_key_id
+            final_secret_key = aws_secret_access_key if aws_secret_access_key else current_s3_config.aws_secret_access_key
+            final_bucket = s3_bucket_name if s3_bucket_name else current_s3_config.s3_bucket_name
+        else:
+            # New configuration: all fields required
+            if not aws_access_key_id or not aws_secret_access_key or not s3_bucket_name:
+                st.error("❌ Please fill in all required fields (AWS credentials and bucket name)")
+                st.stop()
+            final_access_key = aws_access_key_id
+            final_secret_key = aws_secret_access_key
+            final_bucket = s3_bucket_name
+        
+        # Validate we have all required data
+        if not final_access_key or not final_secret_key or not final_bucket:
+            st.error("❌ Missing required configuration. Please fill in all fields.")
         else:
             # Save configuration
             success = config_service.save_s3_config(
-                aws_access_key_id=aws_access_key_id,
-                aws_secret_access_key=aws_secret_access_key,
+                aws_access_key_id=final_access_key,
+                aws_secret_access_key=final_secret_key,
                 aws_region=aws_region,
-                s3_bucket_name=s3_bucket_name,
+                s3_bucket_name=final_bucket,
                 s3_path_prefix=s3_path_prefix
             )
             

@@ -140,7 +140,11 @@ PDF_OUTPUT_PATH=/app/pdfs
 ### 3. Avvia con Docker
 
 ```bash
-# Build e avvio in un comando
+# Opzione A: Build locale e avvio
+docker-compose up -d --build
+
+# Opzione B: Pull da Docker Hub e avvio
+docker-compose pull
 docker-compose up -d
 
 # Visualizza i log

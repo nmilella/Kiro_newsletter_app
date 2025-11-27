@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS system_config (
     s3_upload_enabled BOOLEAN DEFAULT 0,
     local_storage_enabled BOOLEAN DEFAULT 1,
     local_storage_path TEXT DEFAULT 'pdfs',
+    encryption_key TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -63,8 +64,8 @@ CREATE TABLE IF NOT EXISTS system_config (
 CREATE_S3_CONFIG_TABLE = """
 CREATE TABLE IF NOT EXISTS s3_config (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    aws_access_key_id_encrypted TEXT,
-    aws_secret_access_key_encrypted TEXT,
+    aws_access_key_id TEXT,
+    aws_secret_access_key TEXT,
     aws_region TEXT DEFAULT 'eu-south-1',
     s3_bucket_name TEXT,
     s3_path_prefix TEXT DEFAULT 'newsletters/',

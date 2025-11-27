@@ -487,7 +487,7 @@ class ConfigurationService:
     def save_s3_config(self, aws_access_key_id: str, aws_secret_access_key: str, 
                        aws_region: str, s3_bucket_name: str, s3_path_prefix: str = 'newsletters/') -> bool:
         """
-        Save S3 configuration with encrypted credentials.
+        Save S3 configuration (unencrypted for portability).
         
         Args:
             aws_access_key_id: AWS Access Key ID
@@ -500,10 +500,6 @@ class ConfigurationService:
             bool: True if saved successfully, False otherwise
         """
         try:
-            # Encrypt credentials
-            encrypted_access_key = self._encrypt_password(aws_access_key_id)
-            encrypted_secret_key = self._encrypt_password(aws_secret_access_key)
-            
             # Ensure path prefix ends with /
             if s3_path_prefix and not s3_path_prefix.endswith('/'):
                 s3_path_prefix += '/'
@@ -511,13 +507,13 @@ class ConfigurationService:
             # Use INSERT OR REPLACE to handle the single-row constraint
             query = """
                 INSERT OR REPLACE INTO s3_config 
-                (id, aws_access_key_id_encrypted, aws_secret_access_key_encrypted, 
+                (id, aws_access_key_id, aws_secret_access_key, 
                  aws_region, s3_bucket_name, s3_path_prefix, updated_at)
                 VALUES (1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """
             self.db_manager.execute_update(
                 query,
-                (encrypted_access_key, encrypted_secret_key, aws_region, s3_bucket_name, s3_path_prefix)
+                (aws_access_key_id, aws_secret_access_key, aws_region, s3_bucket_name, s3_path_prefix)
             )
             logger.info(f"S3 configuration saved for bucket: {s3_bucket_name}")
             return True
@@ -527,15 +523,15 @@ class ConfigurationService:
     
     def get_s3_config(self):
         """
-        Get S3 configuration with decrypted credentials.
+        Get S3 configuration (unencrypted).
         
         Returns:
-            Optional[S3Config]: S3Config object with decrypted credentials, or None if not configured
+            Optional[S3Config]: S3Config object, or None if not configured
         """
         from app.models.s3_config import S3Config
         
         query = """
-            SELECT aws_access_key_id_encrypted, aws_secret_access_key_encrypted, 
+            SELECT aws_access_key_id, aws_secret_access_key, 
                    aws_region, s3_bucket_name, s3_path_prefix 
             FROM s3_config 
             WHERE id = 1
@@ -548,19 +544,15 @@ class ConfigurationService:
         row = rows[0]
         
         try:
-            # Decrypt credentials
-            decrypted_access_key = self._decrypt_password(row['aws_access_key_id_encrypted'])
-            decrypted_secret_key = self._decrypt_password(row['aws_secret_access_key_encrypted'])
-            
             return S3Config(
-                aws_access_key_id=decrypted_access_key,
-                aws_secret_access_key=decrypted_secret_key,
+                aws_access_key_id=row['aws_access_key_id'],
+                aws_secret_access_key=row['aws_secret_access_key'],
                 aws_region=row['aws_region'],
                 s3_bucket_name=row['s3_bucket_name'],
                 s3_path_prefix=row['s3_path_prefix']
             )
         except Exception as e:
-            logger.error(f"Failed to decrypt S3 configuration: {str(e)}")
+            logger.error(f"Failed to load S3 configuration: {str(e)}")
             return None
     
     def set_s3_upload_enabled(self, enabled: bool) -> bool:

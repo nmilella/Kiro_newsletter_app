@@ -7,11 +7,14 @@ from typing import List, Dict, Optional
 from datetime import datetime
 from difflib import SequenceMatcher
 import requests
+import urllib3
 
 from app.models.article import Article
 from app.models.api_source import APISource
 from app.utils.logger import get_logger
 
+# Disable SSL warnings for corporate proxy environments
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 logger = get_logger(__name__)
 
@@ -23,6 +26,7 @@ class NewsAggregationService:
         """Initialize the news aggregation service."""
         self.timeout = 30  # seconds
         self.similarity_threshold = 0.8  # for deduplication
+        self.verify_ssl = False  # Disable SSL verification for corporate proxies
     
     def fetch_news(self, macro_arguments: List[str], api_sources: List[APISource]) -> List[Article]:
         """
@@ -108,7 +112,7 @@ class NewsAggregationService:
                 'pageSize': 20
             }
             
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = requests.get(url, params=params, timeout=self.timeout, verify=self.verify_ssl)
             
             # Handle rate limiting
             if response.status_code == 429:
@@ -177,7 +181,7 @@ class NewsAggregationService:
                 'max': 20
             }
             
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = requests.get(url, params=params, timeout=self.timeout, verify=self.verify_ssl)
             
             # Handle rate limiting
             if response.status_code == 429:
@@ -246,7 +250,7 @@ class NewsAggregationService:
                 'page-size': 20
             }
             
-            response = requests.get(url, params=params, timeout=self.timeout)
+            response = requests.get(url, params=params, timeout=self.timeout, verify=self.verify_ssl)
             
             # Handle rate limiting
             if response.status_code == 429:
